@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kuis PAI Kelas 5</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:linear-gradient(135deg,#e3f5e9,#fff6df);
+ color:#243c30;
+}
+header{
+ background:#105b43;
+ color:white;
+ text-align:center;
+ padding:30px 15px 45px;
+}
+header h1{font-size:26px}
+main{
+ max-width:800px;
+ margin:-25px auto 30px;
+ padding:15px;
+}
+.card{
+ background:white;
+ padding:25px;
+ border-radius:18px;
+ box-shadow:0 5px 20px #0001;
+ margin-bottom:18px;
+}
+h2{color:#105b43}
+input{
+ width:100%;
+ padding:14px;
+ border:1px solid #bbb;
+ border-radius:10px;
+ font-size:16px;
+}
+button{
+ border:0;
+ padding:13px 20px;
+ border-radius:10px;
+ cursor:pointer;
+ font-weight:bold;
+ font-size:15px;
+}
+.primary{background:#126b50;color:white}
+.secondary{background:#e8f3eb;color:#105b43}
+.option{
+ display:block;
+ width:100%;
+ text-align:left;
+ margin:10px 0;
+ background:#f1f6f2;
+ color:#263b30;
+ border:2px solid transparent;
+}
+.option.selected{border-color:#126b50}
+.option.correct{background:#d7f5df;border-color:green}
+.option.wrong{background:#ffe2df;border-color:red}
+.hidden{display:none}
+.progress{
+ height:9px;
+ background:#ddd;
+ border-radius:10px;
+ margin:15px 0;
+}
+.bar{
+ height:100%;
+ width:0;
+ background:#16805e;
+ border-radius:10px;
+}
+.feedback{
+ padding:15px;
+ background:#edf7ee;
+ border-radius:10px;
+ margin-top:15px;
+ line-height:1.5;
+}
+.score{
+ font-size:35px;
+ color:#126b50;
+ font-weight:bold;
+ text-align:center;
+}
+.actions{
+ display:flex;
+ justify-content:space-between;
+ gap:10px;
+ margin-top:20px;
+ flex-wrap:wrap;
+}
+canvas{
+ width:100%;
+ border:2px solid #b88b35;
+}
+@media print{
+ body *{visibility:hidden}
+ #certificate,#certificate *{visibility:visible}
+ #certificate{
+  position:absolute;
+  left:0;top:0;width:100%;
+ }
+ .no-print{display:none!important}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <h1>🌙 KUIS PAI KELAS 5</h1>
+ <h2 style="color:white">
+ Meneladani Kepemimpinan Nabi Muhammad saw. di Madinah
+ </h2>
+ <p>Belajar • Bermain • Berprestasi</p>
+</header>
+
+<main>
+
+<!-- HALAMAN AWAL -->
+<section class="card" id="awal">
+ <h2>🌟 Selamat Datang!</h2>
+ <p>Masukkan nama lengkap siswa sebelum memulai kuis.</p>
+
+ <input id="nama" placeholder="Nama lengkap siswa">
+
+ <br><br>
+
+ <p>Level 1: Mudah — 10 poin/soal</p>
+ <p>Level 2: Sedang — 12 poin/soal</p>
+ <p>Level 3: Sulit — 15 poin/soal</p>
+
+ <p><b>Jumlah soal: 40 | Skor maksimal: 505</b></p>
+
+ <button class="primary" onclick="mulai()">
+ Mulai Kuis 🚀
+ </button>
+</section>
+
+<!-- HALAMAN SOAL -->
+<section class="card hidden" id="halamanKuis">
+
+ <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+  <b id="level"></b>
+  <b id="nomor"></b>
+  <b id="skorSaatIni">Skor: 0</b>
+ </div>
+
+ <div class="progress">
+  <div class="bar" id="bar"></div>
+ </div>
+
+ <h3 id="pertanyaan"></h3>
+
+ <div id="pilihan"></div>
+
+ <div id="pembahasan" class="feedback hidden"></div>
+
+ <div class="actions">
+  <button class="secondary" onclick="akhiri()">Akhiri</button>
+  <button class="primary" id="lanjut" onclick="periksa()" disabled>
+   Periksa Jawaban
+  </button>
+ </div>
+
+</section>
+
+<!-- HASIL -->
+<section class="card hidden" id="hasil">
+ <h2 style="text-align:center">🎉 Kuis Selesai!</h2>
+ <p id="namaHasil" style="text-align:center"></p>
+ <div class="score" id="nilai"></div>
+ <p id="benar" style="text-align:center"></p>
+ <p id="pesan" style="text-align:center"></p>
+
+ <button class="primary" onclick="buatSertifikat()">
+ 🏅 Lihat Sertifikat
+ </button>
+
+ <button class="secondary" onclick="location.reload()">
+ Ulangi Kuis
+ </button>
+</section>
+
+<!-- SERTIFIKAT -->
+<section class="card hidden" id="certificate">
+ <h2 class="no-print">Sertifikat Penghargaan</h2>
+
+ <canvas id="sertifikat" width="1400" height="990"></canvas>
+
+ <br><br>
+
+ <div class="actions no-print">
+  <button class="primary" onclick="unduh()">
+  Unduh PNG
+  </button>
+
+  <button class="secondary" onclick="window.print()">
+  Cetak / PDF
+  </button>
+ </div>
+</section>
+
+</main>
+
+<script>
+
+// BANK SOAL: 40 PERTANYAAN
+const soal = [
+
+{l:1,q:"Kota tujuan hijrah Nabi Muhammad saw. adalah ....",
+o:["Makkah","Madinah","Thaif","Yaman"],a:1,
+e:"Rasulullah saw. berhijrah dari Makkah menuju Madinah."},
+
+{l:1,q:"Perpindahan Nabi dari Makkah ke Madinah disebut ....",
+o:["Isra Mikraj","Hijrah","Haji","Dakwah"],a:1,
+e:"Hijrah merupakan perpindahan Rasulullah dan kaum Muslimin ke Madinah."},
+
+{l:1,q:"Kaum Muslimin yang berhijrah dari Makkah disebut ....",
+o:["Ansar","Muhajirin","Quraisy","Badui"],a:1,
+e:"Muhajirin adalah kaum Muslimin yang berhijrah dari Makkah."},
+
+{l:1,q:"Penduduk Madinah yang menolong Muhajirin disebut ....",
+o:["Ansar","Quraisy","Romawi","Badui"],a:0,
+e:"Ansar berarti para penolong."},
+
+{l:1,q:"Masjid yang dibangun Rasulullah di Madinah adalah ....",
+o:["Masjidil Haram","Masjid Nabawi","Masjid Quba saja","Masjidil Aqsa"],a:1,
+e:"Masjid Nabawi menjadi pusat ibadah dan kegiatan masyarakat."},
+
+{l:1,q:"Rasulullah mempersaudarakan kaum Muhajirin dan ....",
+o:["Romawi","Ansar","Persia","Quraisy"],a:1,
+e:"Persaudaraan Muhajirin dan Ansar memperkuat persatuan."},
+
+{l:1,q:"Sifat Rasulullah ketika berbicara adalah ....",
+o:["Bohong","Jujur","Sombong","Kasar"],a:1,
+e:"Rasulullah memiliki sifat sidik atau jujur."},
+
+{l:1,q:"Pemimpin yang baik harus bersikap ....",
+o:["Adil","Pilih kasih","Serakah","Pemarah"],a:0,
+e:"Adil berarti memberikan hak kepada setiap orang."},
+
+{l:1,q:"Masjid Nabawi digunakan untuk ....",
+o:["Ibadah dan belajar","Bermain saja","Berjualan saja","Tidur saja"],a:0,
+e:"Masjid menjadi pusat ibadah, pendidikan, dan musyawarah."},
+
+{l:1,q:"Contoh meneladani kepemimpinan Rasulullah adalah ....",
+o:["Memaksa teman","Bersikap adil","Mengejek teman","Sombong"],a:1,
+e:"Kita harus adil dan bertanggung jawab."},
+
+{l:2,q:"Tujuan mempersaudarakan Muhajirin dan Ansar adalah ....",
+o:["Perpecahan","Persatuan","Persaingan","Permusuhan"],a:1,
+e:"Persaudaraan memperkuat persatuan umat Islam."},
+
+{l:2,q:"Piagam Madinah berfungsi untuk ....",
+o:["Mengatur kehidupan masyarakat","Membuat peperangan","Memisahkan penduduk","Menghapus perdagangan"],a:0,
+e:"Piagam Madinah mengatur hak dan kewajiban masyarakat."},
+
+{l:2,q:"Sikap terhadap orang yang berbeda agama adalah ....",
+o:["Menghina","Memaksa","Menghormati","Memusuhi"],a:2,
+e:"Kita harus menghormati orang lain dan menjaga kedamaian."},
+
+{l:2,q:"Ketika ada masalah, Rasulullah mengajak sahabat ....",
+o:["Bermusyawarah","Bertengkar","Menghindar","Berdebat kasar"],a:0,
+e:"Musyawarah dilakukan untuk mencari keputusan terbaik."},
+
+{l:2,q:"Amanah berarti ....",
+o:["Bohong","Dapat dipercaya","Sombong","Pemarah"],a:1,
+e:"Amanah berarti dapat dipercaya dan bertanggung jawab."},
+
+{l:2,q:"Masjid Nabawi menjadi pusat ....",
+o:["Ibadah dan pendidikan","Permusuhan","Perjudian","Pamer kekayaan"],a:0,
+e:"Masjid Nabawi menjadi pusat pembinaan umat."},
+
+{l:2,q:"Meneladani kaum Ansar di sekolah dapat dilakukan dengan ....",
+o:["Mengejek teman","Membantu teman","Membiarkan teman","Bertengkar"],a:1,
+e:"Kaum Ansar memberikan pertolongan kepada Muhajirin."},
+
+{l:2,q:"Pemimpin harus mendengarkan pendapat karena ....",
+o:["Musyawarah penting","Ingin dipuji","Takut dimarahi","Tidak punya tugas"],a:0,
+e:"Musyawarah menghargai pendapat setiap orang."},
+
+{l:2,q:"Sikap adil berarti ....",
+o:["Pilih kasih","Memberikan hak secara tepat","Membela teman dekat","Mengabaikan orang lain"],a:1,
+e:"Keadilan tidak membeda-bedakan orang."},
+
+{l:2,q:"Piagam Madinah mengajarkan kehidupan ....",
+o:["Damai","Permusuhan","Perpecahan","Kekacauan"],a:0,
+e:"Piagam Madinah menjadi dasar hidup bersama secara tertib."},
+
+{l:2,q:"Jika dua teman bertengkar, sebaiknya kita ....",
+o:["Memihak","Menyebarkan kabar","Mendamaikan","Mengejek"],a:2,
+e:"Mendamaikan orang yang berselisih merupakan perbuatan terpuji."},
+
+{l:2,q:"Kesederhanaan Rasulullah berarti ....",
+o:["Hidup berlebihan","Tidak sombong","Pamer kekayaan","Merendahkan orang"],a:1,
+e:"Kesederhanaan menghindarkan kita dari kesombongan."},
+
+{l:2,q:"Manfaat persaudaraan Muhajirin dan Ansar adalah ....",
+o:["Perpecahan","Solidaritas","Permusuhan","Persaingan"],a:1,
+e:"Persaudaraan menumbuhkan kepedulian sosial."},
+
+{l:2,q:"Rasulullah menyampaikan dakwah dengan ....",
+o:["Kasar","Bijaksana","Menghina","Memaksa"],a:1,
+e:"Dakwah dilakukan dengan hikmah dan nasihat yang baik."},
+
+{l:2,q:"Dalam kerja kelompok kita harus ....",
+o:["Bekerja sama","Bermalas-malasan","Memaksa teman","Meninggalkan tugas"],a:0,
+e:"Kerja sama dan tanggung jawab merupakan akhlak terpuji."},
+
+{l:3,q:"Mengapa persaudaraan Muhajirin dan Ansar penting?",
+o:["Membangun persatuan","Menciptakan persaingan","Memisahkan warga","Membuat permusuhan"],a:0,
+e:"Persaudaraan membangun ikatan sosial dan saling membantu."},
+
+{l:3,q:"Piagam Madinah menunjukkan kepemimpinan yang ....",
+o:["Adil dan menghargai keberagaman","Memecah masyarakat","Mengabaikan hak","Mementingkan diri"],a:0,
+e:"Piagam Madinah mengatur kehidupan masyarakat yang beragam."},
+
+{l:3,q:"Ketua kelas hanya mendengar sahabat dekatnya. Sikap yang benar adalah ....",
+o:["Tetap begitu","Mendengarkan semua anggota","Melarang anggota lain","Memaksakan pendapat"],a:1,
+e:"Pemimpin yang adil mendengarkan semua pihak."},
+
+{l:3,q:"Masjid Nabawi memiliki fungsi ....",
+o:["Ibadah dan pendidikan","Tempat pribadi","Tempat beristirahat saja","Tempat menyimpan barang"],a:0,
+e:"Masjid Nabawi berperan dalam pembinaan masyarakat."},
+
+{l:3,q:"Keputusan yang merugikan orang lemah sebaiknya ....",
+o:["Dibiarkan","Diperbaiki secara adil","Disembunyikan","Dipertahankan"],a:1,
+e:"Pemimpin harus menjaga hak setiap orang."},
+
+{l:3,q:"Amanah, adil, dan musyawarah merupakan bentuk ....",
+o:["Tanggung jawab","Kesombongan","Keserakahan","Kepentingan pribadi"],a:0,
+e:"Ketiganya mencerminkan tanggung jawab seorang pemimpin."},
+
+{l:3,q:"Menepati perjanjian menunjukkan sikap ....",
+o:["Amanah","Bohong","Sombong","Malas"],a:0,
+e:"Menepati janji adalah bagian dari amanah."},
+
+{l:3,q:"Teman yang kurang mampu harus ....",
+o:["Diejek","Didukung","Dijauhi","Diabaikan"],a:1,
+e:"Pemimpin harus memberikan kesempatan kepada semua anggota."},
+
+{l:3,q:"Kepemimpinan Rasulullah tidak hanya mengutamakan ....",
+o:["Ibadah pribadi","Kepedulian sosial","Keadilan","Persatuan"],a:0,
+e:"Rasulullah juga membina hubungan sosial dan kemaslahatan masyarakat."},
+
+{l:3,q:"Ketika terjadi perbedaan pendapat, kita harus ....",
+o:["Memaksa","Menghina","Bermusyawarah","Bertengkar"],a:2,
+e:"Musyawarah membantu menyelesaikan perbedaan secara damai."},
+
+{l:3,q:"Contoh penerapan Piagam Madinah di sekolah adalah ....",
+o:["Aturan kelas yang adil","Perundungan","Diskriminasi","Permusuhan"],a:0,
+e:"Kesepakatan bersama dan keadilan dapat diterapkan di kelas."},
+
+{l:3,q:"Membagikan bantuan hanya kepada teman dekat bertentangan dengan ....",
+o:["Keadilan","Keberanian","Kreativitas","Kesabaran"],a:0,
+e:"Bantuan harus diberikan secara adil."},
+
+{l:3,q:"Menyambut siswa baru menunjukkan sikap ....",
+o:["Kepedulian","Kesombongan","Permusuhan","Kebencian"],a:0,
+e:"Sikap Ansar mengajarkan keramahan dan pertolongan."},
+
+{l:3,q:"Setelah keputusan musyawarah disepakati, kita harus ....",
+o:["Melaksanakannya","Mengabaikannya","Menolaknya","Mengejeknya"],a:0,
+e:"Keputusan bersama harus dilaksanakan dengan tanggung jawab."},
+
+{l:3,q:"Kesimpulan kepemimpinan Nabi Muhammad adalah ....",
+o:["Hanya memberi perintah","Iman, adil, persatuan, dan kepedulian","Harus ditakuti","Mengejar kekayaan"],a:1,
+e:"Rasulullah adalah teladan pemimpin yang adil, amanah, dan penuh kasih sayang."}
+
+];
+
+// PENGATURAN KUIS
+let indeks=0;
+let skor=0;
+let jumlahBenar=0;
+let jawaban=null;
+let sudahPeriksa=false;
+let namaSiswa="";
+
+const poin={1:10,2:12,3:15};
+
+function mulai(){
+ namaSiswa=document.getElementById("nama").value.trim();
+
+ if(!namaSiswa){
+  alert("Masukkan nama siswa terlebih dahulu!");
+  return;
+ }
+
+ document.getElementById("awal").classList.add("hidden");
+ document.getElementById("halamanKuis").classList.remove("hidden");
+
+ tampilkanSoal();
+}
+
+function tampilkanSoal(){
+
+ const s=soal[indeks];
+ jawaban=null;
+ sudahPeriksa=false;
+
+ document.getElementById("level").textContent=
+ "LEVEL "+s.l+" • "+(s.l===1?"MUDAH":s.l===2?"SEDANG":"SULIT");
+
+ document.getElementById("nomor").textContent=
+ "Soal "+(indeks+1)+" / 40";
+
+ document.getElementById("skorSaatIni").textContent=
+ "Skor: "+skor;
+
+ document.getElementById("bar").style.width=
+ (indeks/40*100)+"%";
+
+ document.getElementById("pertanyaan").textContent=s.q;
+
+ const area=document.getElementById("pilihan");
+ area.innerHTML="";
+
+ s.o.forEach((pil,i)=>{
+
+  const b=document.createElement("button");
+  b.className="option";
+  b.textContent="ABCD"[i]+". "+pil;
+
+  b.onclick=()=>{
+   if(sudahPeriksa)return;
+   jawaban=i;
+
+   document.querySelectorAll(".option").forEach(x=>{
+    x.classList.remove("selected");
+   });
+
+   b.classList.add("selected");
+
+   document.getElementById("lanjut").disabled=false;
+  };
+
+  area.appendChild(b);
+ });
+
+ document.getElementById("pembahasan").classList.add("hidden");
+
+ document.getElementById("lanjut").disabled=true;
+ document.getElementById("lanjut").textContent="Periksa Jawaban";
+}
+
+function periksa(){
+
+ const s=soal[indeks];
+
+ if(!sudahPeriksa){
+
+  if(jawaban===null)return;
+
+  sudahPeriksa=true;
+
+  const benar=jawaban===s.a;
+
+  if(benar){
+   skor+=poin[s.l];
+   jumlahBenar++;
+  }
+
+  document.querySelectorAll(".option").forEach((b,i)=>{
+   b.disabled=true;
+
+   if(i===s.a)b.classList.add("correct");
+   if(i===jawaban && !benar)b.classList.add("wrong");
+  });
+
+  const p=document.getElementById("pembahasan");
+  p.classList.remove("hidden");
+
+  p.innerHTML=
+  (benar?"<b>✓ Jawaban Benar!</b>":"<b>✗ Jawaban Belum Tepat.</b>")+
+  "<br>Jawaban: "+s.o[s.a]+
+  "<br><br><b>Pembahasan:</b> "+s.e;
+
+  document.getElementById("skorSaatIni").textContent=
+  "Skor: "+skor;
+
+  document.getElementById("lanjut").textContent=
+  indeks===39?"Lihat Hasil":"Soal Berikutnya →";
+
+ }else{
+
+  indeks++;
+
+  if(indeks<soal.length){
+   tampilkanSoal();
+  }else{
+   selesai();
+  }
+
+ }
+}
+
+function selesai(){
+
+ document.getElementById("halamanKuis").classList.add("hidden");
+ document.getElementById("hasil").classList.remove("hidden");
+
+ document.getElementById("namaHasil").textContent=
+ "Nama siswa: "+namaSiswa;
+
+ document.getElementById("nilai").textContent=
+ skor+" / 505";
+
+ document.getElementById("benar").textContent=
+ "Jawaban benar: "+jumlahBenar+" dari 40 soal";
+
+ document.getElementById("pesan").textContent=
+ skor>=430?"Luar biasa! Pertahankan prestasimu!":
+ skor>=300?"Bagus! Terus tingkatkan belajarmu!":
+ "Tetap semangat! Belajar lagi dan coba kembali!";
+}
+
+function akhiri(){
+ if(confirm("Yakin ingin mengakhiri kuis sekarang?")){
+  selesai();
+ }
+}
+
+// MEMBUAT SERTIFIKAT
+function buatSertifikat(){
+
+ document.getElementById("hasil").classList.add("hidden");
+ document.getElementById("certificate").classList.remove("hidden");
+
+ const c=document.getElementById("sertifikat");
+ const ctx=c.getContext("2d");
+
+ ctx.fillStyle="#fffdf3";
+ ctx.fillRect(0,0,1400,990);
+
+ ctx.strokeStyle="#b88b35";
+ ctx.lineWidth=18;
+ ctx.strokeRect(25,25,1350,940);
+
+ ctx.strokeStyle="#126b50";
+ ctx.lineWidth=5;
+ ctx.strokeRect(55,55,1290,880);
+
+ ctx.textAlign="center";
+
+ ctx.fillStyle="#126b50";
+ ctx.font="bold 52px Georgia";
+ ctx.fillText("SERTIFIKAT PENGHARGAAN",700,180);
+
+ ctx.fillStyle="#9b742d";
+ ctx.font="30px Georgia";
+ ctx.fillText("PAI DAN BUDI PEKERTI KELAS 5",700,235);
+
+ ctx.fillStyle="#444";
+ ctx.font="34px Georgia";
+ ctx.fillText("Diberikan kepada:",700,350);
+
+ ctx.fillStyle="#126b50";
+ ctx.font="bold 65px Georgia";
+
+ let nama=namaSiswa;
+ if(ctx.measureText(nama).width>1100){
+  ctx.font="bold 45px Georgia";
+ }
+
+ ctx.fillText(nama,700,455);
+
+ ctx.fillStyle="#444";
+ ctx.font="28px Georgia";
+ ctx.fillText("Atas keberhasilannya menyelesaikan kuis interaktif",700,535);
+
+ ctx.fillText("Meneladani Kepemimpinan Nabi Muhammad saw. di Madinah",700,590);
+
+ ctx.fillStyle="#126b50";
+ ctx.font="bold 48px Georgia";
+ ctx.fillText("NILAI: "+skor+" / 505",700,690);
+
+ ctx.fillStyle="#444";
+ ctx.font="25px Georgia";
+ ctx.fillText("Jawaban benar: "+jumlahBenar+" / 40",700,750);
+
+ ctx.fillText(
+ new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}),
+ 700,800
+ );
+
+ ctx.fillStyle="#9b742d";
+ ctx.font="italic 28px Georgia";
+ ctx.fillText("Terus belajar dan jadilah generasi berakhlak mulia!",700,870);
+}
+
+function unduh(){
+
+ const a=document.createElement("a");
+
+ a.download="Sertifikat-"+namaSiswa+".png";
+
+ a.href=document.getElementById("sertifikat").toDataURL();
+
+ a.click();
+}
+
+</script>
+</body>
+</html>
